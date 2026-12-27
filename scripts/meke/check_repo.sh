@@ -53,8 +53,8 @@ home_categories = {
 if "android.intent.category.HOME" not in home_categories:
     raise SystemExit("MEKE Home is missing the HOME intent category")
 
-if "Launcher3QuickStep" in product and "filter-out" in product:
-    raise SystemExit("MEKE product must keep AOSP Quickstep/recents integration installed")
+if "Launcher3QuickStep" not in product or "filter-out" in product:
+    raise SystemExit("MEKE product must retain AOSP Quickstep/recents integration")
 home_filter = activities[0].find("./intent-filter")
 if home_filter is None or home_filter.attrib.get(android_ns + "priority") != "100":
     raise SystemExit("MEKE Home must declare the high-priority HOME intent filter")
@@ -62,6 +62,7 @@ product = (root / "meke/aosp/device/meke/gsi/meke_gsi_arm64.mk").read_text()
 for marker in (
     "inherit-product, device/generic/common/gsi_arm64.mk",
     "MekeLauncher",
+    "Launcher3QuickStep",
     "ro.meke.os.version",
 ):
     if marker not in product:
