@@ -10,8 +10,8 @@ PRODUCT_DEVICE := generic_arm64
 PRODUCT_BRAND := MEKE
 PRODUCT_MODEL := MEKE OS GSI
 
-# Replace the generic AOSP launcher so MEKE Home is the sole HOME provider.
-PRODUCT_PACKAGES := $(filter-out Launcher3QuickStep,$(PRODUCT_PACKAGES))
+# Keep Launcher3QuickStep installed: AOSP uses its Quickstep integration for
+# overview/recents and gesture navigation. MEKE Home is a separate HOME app.
 PRODUCT_PACKAGES += MekeLauncher
 
 PRODUCT_PRODUCT_PROPERTIES += \
