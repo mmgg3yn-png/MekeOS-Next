@@ -1,4 +1,4 @@
-name: MEKE OS AOSP ARM64 baseline build
+name: MEKE OS ARM64 GSI build
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 jobs:
-  build-aosp-baseline:
+  build-meke-gsi:
     # Requires a configured Linux x86_64 self-hosted runner labelled meke-builder.
     # Provision at least 64 GB RAM and 400 GB free disk; install AOSP build dependencies.
     runs-on: [self-hosted, linux, x64, meke-builder]
@@ -23,7 +23,7 @@ jobs:
     env:
       AOSP_DIR: ${{ github.workspace }}/.aosp
     steps:
-      - name: Checkout MEKE project scripts
+      - name: Checkout MEKE OS sources
         uses: actions/checkout@v4
       - name: Check build host
         run: |
@@ -39,14 +39,17 @@ jobs:
           echo "$HOME/bin" >> "$GITHUB_PATH"
       - name: Sync AOSP
         run: bash scripts/meke/bootstrap_aosp.sh "$AOSP_DIR"
-      - name: Build upstream GSI baseline
+      - name: Build MEKE OS GSI
         env:
           BUILD_JOBS: "8"
         run: bash scripts/meke/build_aosp_gsi.sh "$AOSP_DIR" "${{ inputs.variant }}"
-      - name: Upload baseline artifact
+      - name: Upload MEKE OS image and provenance
         uses: actions/upload-artifact@v4
         with:
-          name: meke-aosp-baseline-arm64-${{ inputs.variant }}
-          path: .aosp/meke-out/*
+          name: meke-os-gsi-arm64-${{ inputs.variant }}
+          path: |
+            .aosp/meke-out/meke-os-gsi-arm64-${{ inputs.variant }}.img
+            .aosp/meke-out/meke-os-gsi-arm64-${{ inputs.variant }}.img.sha256
+            .aosp/meke-out/meke-os-gsi-arm64-${{ inputs.variant }}.img.build-info.txt
           if-no-files-found: error
           retention-days: 14
