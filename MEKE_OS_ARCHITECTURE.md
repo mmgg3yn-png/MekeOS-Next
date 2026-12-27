@@ -4,7 +4,7 @@
 **Track:** AOSP-based, generic-first Android platform  
 **Initial target:** ARM64 GSI  
 **Development branch:** `meke-os-aosp17`  
-**Status:** Foundation and build infrastructure; no installable MEKE image has been produced yet.
+**Status:** First product makefile and first-party HOME app added; full AOSP build and device validation are pending.
 
 ## Product principles
 
@@ -17,8 +17,8 @@
 ## Architecture layers
 
 - **AOSP platform:** framework, system services, Package Manager, permissions, SELinux, ART, and platform build.
-- **MEKE product layer:** product makefiles, properties, default packages, overlays, permissions, and resource configuration.
-- **MEKE experience apps:** Launcher, Settings companion, Theme Manager, Gallery, and optional assistant.
+- **MEKE product layer:** product makefile, branding, default packages, overlays, permissions, and resource configuration.
+- **MEKE experience apps:** first-party launcher is now implemented as a Soong Android app; Theme Manager, Settings companion, Gallery, and optional assistant are future modules.
 - **SystemUI integration:** staged separately; only framework-level changes with a clear need are accepted.
 - **GSI compatibility:** Treble/VNDK compatibility and generic ARM64 product configuration.
 - **Device editions:** device tree, kernel, vendor interface, proprietary blobs, VINTF, and device-specific validation maintained separately from the generic image.
@@ -37,11 +37,23 @@
 
 No proprietary framework or application is copied by default.
 
+## Implemented first UI module
+
+**MEKE Home** is a native Android HOME application built with Soong and included in the custom GSI product. It currently has:
+
+- Live clock and localized date.
+- Installed-app discovery, search, and launch grid.
+- Persistent dark/light appearance switch.
+- Shortcuts to Android Internet, Bluetooth, and Settings screens.
+- A first-party vector launcher icon.
+
+It uses public Android framework APIs and does not copy proprietary OEM code. The module is a functional foundation, not a finished launcher or a claim that all visual features are complete.
+
 ## Release stages
 
 - **Foundation:** reproducible AOSP source sync, pinned manifest, build scripts, CI checks.
-- **Alpha 0:** unmodified upstream GSI baseline builds and passes image checks.
-- **Alpha 1:** MEKE product branding, default configuration, and first-party launcher.
+- **Alpha 0:** integrated MEKE ARM64 product and launcher compile; image build plus structure/hash checks.
+- **Alpha 1:** product branding, default configuration, launcher polish and app drawer experience.
 - **Alpha 2:** theme manager, RRO overlays, lock-screen and SystemUI work.
 - **Alpha 3:** optional assistant and advanced integrations.
 - **Device beta:** per-device vendor/kernel compatibility and hardware testing.
@@ -49,16 +61,18 @@ No proprietary framework or application is copied by default.
 
 ## Build baseline
 
-The initial pipeline follows Google's current AOSP guidance:
-- manifest branch: `android-latest-release` (resolved and recorded at sync time)
-- initial generic target: `gsi_arm64-userdebug`
-- build output: `out/target/product/generic_arm64/system.img`
+The pipeline follows Google's AOSP GSI product structure:
+- Manifest branch: `android-latest-release` (resolved and recorded at sync time).
+- Upstream base product: `device/generic/common/gsi_arm64.mk`.
+- MEKE product: `meke_gsi_arm64`, inheriting the upstream ARM64 GSI and adding `MekeLauncher`.
+- Build command: `lunch meke_gsi_arm64-userdebug && m systemimage`.
+- Output: `out/target/product/generic_arm64/system.img`.
 
-The first build is an upstream AOSP baseline, not yet a MEKE-branded ROM. Product integration must be implemented and validated before calling any artifact a MEKE OS release.
+The resulting image is a MEKE product build only after the product makefile and MEKE launcher are confirmed in the build. A full successful build has not yet been recorded.
 
 ## Build capacity
 
-AOSP builds require a dedicated Linux x86_64 environment with substantial RAM and disk. GitHub-hosted runners are not assumed to have enough capacity. The full build workflow therefore targets an explicitly configured self-hosted runner labelled `meke-builder`; ordinary GitHub-hosted CI only validates repository scripts and metadata.
+AOSP builds require a dedicated Linux x86_64 environment with substantial RAM and disk. GitHub-hosted runners are not assumed to have enough capacity. The full build workflow targets a self-hosted runner labelled `meke-builder`; its availability is not assumed.
 
 ## Safety
 
