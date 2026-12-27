@@ -1,23 +1,30 @@
 # MEKE OS engineering workspace
 
-This directory contains MEKE-specific project metadata and future product integration. The existing Android 16 TrebleDroid/ROG5 build solution at the repository root is preserved and is not silently repurposed.
+This branch keeps the original Android 16 TrebleDroid/ROG5 solution at the repository root untouched and develops MEKE as a separate AOSP-based Android 17 ARM64 GSI product.
 
-## Current status
+## Current implementation
 
-- AOSP-first Android 17 development track: planned and isolated on branch `meke-os-aosp17`.
-- Generic ARM64 AOSP baseline build scripts: added under `scripts/meke/`.
-- MEKE product makefiles, applications, overlays, and a bootable branded image: not yet implemented.
-- No installable ZIP or IMG is available at this stage.
+- AOSP source bootstrap and pinned manifest snapshot.
+- A dedicated product target: `meke_gsi_arm64-userdebug` / `meke_gsi_arm64-user`.
+- A first-party Soong Android application named `MekeLauncher`, registered as a HOME activity and included by the MEKE product.
+- A staging script that copies only MEKE-owned product and app files into an AOSP checkout.
+- CI validation for shell syntax, XML resources, launcher intent filters, and product integration.
 
-## Planned source layout
+## Not yet completed
+
+- No full AOSP build has been run from this conversation.
+- No installable IMG or ZIP has been produced or tested.
+- The launcher is the first functional UI module; custom SystemUI, full Settings experience, theme overlays, and advanced cross-device features remain future work.
+- Redmi Note 15 4G (spinel) is a later device target, not yet a validated target.
+
+## Source layout
 
 ```text
 meke/
-  config/          # product defaults and feature flags
-  device/gsi/      # MEKE GSI product integration (after upstream target audit)
-  overlays/        # legal, first-party RRO resources
-  apps/            # first-party MEKE Android applications
-  docs/            # engineering notes and release policy
+  aosp/
+    device/meke/gsi/                 # MEKE ARM64 GSI product
+    packages/apps/MekeLauncher/      # First-party HOME app
+  RELEASE_POLICY.md
 ```
 
-The generic AOSP baseline is intentionally built before introducing custom product files. This separates upstream build failures from MEKE integration failures.
+See `meke/aosp/README.md` for local integration and build commands. No proprietary OEM APKs, frameworks, fonts, or firmware are bundled.
