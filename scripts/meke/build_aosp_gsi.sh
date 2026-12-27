@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Builds the clean upstream AOSP ARM64 GSI baseline.
-# This is NOT a branded MEKE OS release until MEKE product integration is added.
+# Builds the MEKE ARM64 GSI product from an AOSP source checkout.
 # Usage: scripts/meke/build_aosp_gsi.sh [SOURCE_DIR] [userdebug|user]
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SOURCE_DIR="${1:-$HOME/android/meke-aosp}"
 VARIANT="${2:-userdebug}"
 JOBS="${BUILD_JOBS:-$(nproc)}"
@@ -18,22 +18,40 @@ if [[ ! -d "$SOURCE_DIR/.repo" ]]; then
   exit 1
 fi
 
+bash "$ROOT/scripts/meke/integrate_aosp.sh" "$SOURCE_DIR"
+
 cd "$SOURCE_DIR"
 source build/envsetup.sh
-lunch "gsi_arm64-$VARIANT"
+lunch "meke_gsi_arm64-$VARIANT"
 m systemimage -j"$JOBS"
 
 IMAGE="$SOURCE_DIR/out/target/product/generic_arm64/system.img"
 if [[ ! -s "$IMAGE" ]]; then
-  echo "[ERROR] Expected GSI image was not produced: $IMAGE" >&2
+  echo "[ERROR] Expected MEKE system image was not produced: $IMAGE" >&2
   exit 1
 fi
 
-mkdir -p "$SOURCE_DIR/meke-out"
-cp --reflink=auto "$IMAGE" "$SOURCE_DIR/meke-out/aosp-gsi-arm64-$VARIANT.img"
-sha256sum "$SOURCE_DIR/meke-out/aosp-gsi-arm64-$VARIANT.img" \
-  > "$SOURCE_DIR/meke-out/aosp-gsi-arm64-$VARIANT.img.sha256"
+OUTPUT_DIR="$SOURCE_DIR/meke-out"
+OUTPUT="$OUTPUT_DIR/meke-os-gsi-arm64-$VARIANT.img"
+mkdir -p "$OUTPUT_DIR"
+cp --reflink=auto "$IMAGE" "$OUTPUT"
+sha256sum "$OUTPUT" > "$OUTPUT.sha256"
 
-echo "[OK] AOSP baseline image built and checksummed."
-echo "[NOTICE] This is an AOSP baseline, not yet a MEKE OS release."
-echo "[OUTPUT] $SOURCE_DIR/meke-out/aosp-gsi-arm64-$VARIANT.img"
+{
+  printf 'Product: meke_gsi_arm64\n'
+  printf 'Variant: %s\n' "$VARIANT"
+  printf 'AOSP manifest lock SHA-256: '
+  if [[ -s "$SOURCE_DIR/meke-aosp-manifest-lock.xml" ]]; then
+    sha256sum "$SOURCE_DIR/meke-aosp-manifest-lock.xml" | awk '{print $1}'
+  else
+    printf 'not available\n'
+  fi
+  printf 'Image SHA-256: '
+  sha256sum "$OUTPUT" | awk '{print $1}'
+} > "$OUTPUT.build-info.txt"
+
+echo "[OK] MEKE ARM64 GSI image built and checksummed."
+echo "[OUTPUT] $OUTPUT"
+echo "[CHECKSUM] $OUTPUT.sha256"
+echo "[BUILD INFO] $OUTPUT.build-info.txt"
+echo "[NOTICE] Hardware compatibility still requires per-device validation."
