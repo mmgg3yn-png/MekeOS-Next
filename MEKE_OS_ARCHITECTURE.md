@@ -4,7 +4,7 @@
 **Track:** AOSP-based, generic-first Android platform  
 **Initial target:** ARM64 GSI  
 **Development branch:** `meke-os-aosp17`  
-**Status:** Custom GSI product and first-party HOME app committed; app compile and full image build validation are pending.
+**Status:** Custom GSI product and first-party HOME app committed; static CI and Gradle app compilation pass; full image build and device validation are pending.
 
 ## Product principles
 
@@ -18,7 +18,7 @@
 
 - **AOSP platform:** framework, system services, Package Manager, permissions, SELinux, ART, and platform build.
 - **MEKE product layer:** product makefile, MEKE identity properties, package selection, overlays, permissions, and resource configuration.
-- **MEKE experience apps:** first-party launcher is implemented as a Soong Android app and is the product's only HOME provider; Theme Manager, Settings companion, Gallery, and optional assistant remain future modules.
+- **MEKE experience apps:** first-party launcher is implemented as a Soong Android app and added to the GSI product; Theme Manager, Settings companion, Gallery, and optional assistant remain future modules.
 - **SystemUI integration:** staged separately; only framework-level changes with a clear need are accepted.
 - **GSI compatibility:** Treble/VNDK compatibility and generic ARM64 product configuration.
 - **Device editions:** device tree, kernel, vendor interface, proprietary blobs, VINTF, and device-specific validation maintained separately from the generic image.
@@ -47,12 +47,14 @@ No proprietary framework or application is copied by default.
 - Shortcuts to Android Internet, Bluetooth and Settings screens.
 - First-party vector launcher icon.
 
-The MEKE product removes the upstream generic Launcher3QuickStep so MEKE Home is the only HOME provider in this product configuration. A separate Gradle validation harness compiles the same app source, manifest and resources; the ROM build itself uses Soong.
+MEKE Home declares a higher-priority HOME intent filter. The upstream `Launcher3QuickStep` package is retained because it contains AOSP Quickstep integration used by overview/recents and navigation gestures. The intent priority is a selection hint, not proof of first-boot role assignment; this must be checked on an emulator/device.
+
+A Gradle validation harness compiles the same app source, manifest and resources. GitHub Actions successfully compiled the app and uploaded a validation APK. The ROM build itself uses Soong.
 
 ## Release stages
 
 - **Foundation:** reproducible AOSP source sync, pinned manifest, build scripts and CI checks.
-- **Alpha 0:** compile MEKE Home, then build and inspect the integrated ARM64 GSI image.
+- **Alpha 0:** compile MEKE Home, build and inspect the integrated ARM64 GSI image, and validate first-boot HOME/recents behavior.
 - **Alpha 1:** product branding, launcher polish and complete app drawer experience.
 - **Alpha 2:** theme manager, RRO overlays, lock-screen and SystemUI work.
 - **Alpha 3:** optional assistant and advanced integrations.
