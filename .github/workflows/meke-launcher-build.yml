@@ -1,0 +1,48 @@
+name: MEKE Home Android compile
+
+on:
+  push:
+    branches: [meke-os-aosp17]
+    paths:
+      - "meke/aosp/packages/apps/MekeLauncher/**"
+      - "meke/launcher-validation/**"
+      - ".github/workflows/meke-launcher-build.yml"
+  pull_request:
+    branches: [meke-os-aosp17]
+    paths:
+      - "meke/aosp/packages/apps/MekeLauncher/**"
+      - "meke/launcher-validation/**"
+      - ".github/workflows/meke-launcher-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile-launcher:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Compile MEKE Home
+        run: gradle -p meke/launcher-validation assembleDebug
+      - name: Upload validation APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: meke-home-validation-apk
+          path: meke/launcher-validation/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
