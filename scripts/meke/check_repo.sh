@@ -22,6 +22,8 @@ required = [
     "meke/aosp/packages/apps/MekeLauncher/Android.bp",
     "meke/aosp/packages/apps/MekeLauncher/AndroidManifest.xml",
     "meke/aosp/packages/apps/MekeLauncher/src/org/meke/launcher/MainActivity.java",
+    "meke/launcher-validation/settings.gradle.kts",
+    "meke/launcher-validation/build.gradle.kts",
     "scripts/meke/bootstrap_aosp.sh",
     "scripts/meke/build_aosp_gsi.sh",
     "scripts/meke/integrate_aosp.sh",
@@ -52,15 +54,23 @@ if "android.intent.category.HOME" not in home_categories:
     raise SystemExit("MEKE Home is missing the HOME intent category")
 
 product = (root / "meke/aosp/device/meke/gsi/meke_gsi_arm64.mk").read_text()
-if "inherit-product, device/generic/common/gsi_arm64.mk" not in product:
-    raise SystemExit("MEKE GSI must inherit the upstream generic ARM64 GSI product")
-if "MekeLauncher" not in product:
-    raise SystemExit("MEKE product does not include MekeLauncher")
+for marker in (
+    "inherit-product, device/generic/common/gsi_arm64.mk",
+    "MekeLauncher",
+    "filter-out Launcher3QuickStep",
+    "ro.meke.os.version",
+):
+    if marker not in product:
+        raise SystemExit(f"MEKE product is missing integration marker: {marker}")
 
 launcher = (root / "meke/aosp/packages/apps/MekeLauncher/src/org/meke/launcher/MainActivity.java").read_text()
 for feature in ("CATEGORY_LAUNCHER", "ACTION_INTERNET_CONNECTIVITY", "dark_theme"):
     if feature not in launcher:
         raise SystemExit(f"MEKE Home source is missing expected feature marker: {feature}")
+
+gradle = (root / "meke/launcher-validation/build.gradle.kts").read_text()
+if "../aosp/packages/apps/MekeLauncher/src" not in gradle:
+    raise SystemExit("Gradle validation must compile the AOSP launcher sources directly")
 
 print("MEKE product, launcher manifest/resources, and source checks: OK")
 PY
