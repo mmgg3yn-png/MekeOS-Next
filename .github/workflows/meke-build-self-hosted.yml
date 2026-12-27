@@ -1,0 +1,52 @@
+name: MEKE OS AOSP ARM64 baseline build
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: Build variant
+        required: true
+        type: choice
+        options:
+          - userdebug
+          - user
+
+permissions:
+  contents: read
+
+jobs:
+  build-aosp-baseline:
+    # Requires a configured Linux x86_64 self-hosted runner labelled meke-builder.
+    # Provision at least 64 GB RAM and 400 GB free disk; install AOSP build dependencies.
+    runs-on: [self-hosted, linux, x64, meke-builder]
+    timeout-minutes: 360
+    env:
+      AOSP_DIR: ${{ github.workspace }}/.aosp
+    steps:
+      - name: Checkout MEKE project scripts
+        uses: actions/checkout@v4
+      - name: Check build host
+        run: |
+          uname -a
+          test "$(uname -m)" = "x86_64"
+          free -h
+          df -h .
+      - name: Install repo launcher
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod a+x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Sync AOSP
+        run: bash scripts/meke/bootstrap_aosp.sh "$AOSP_DIR"
+      - name: Build upstream GSI baseline
+        env:
+          BUILD_JOBS: "8"
+        run: bash scripts/meke/build_aosp_gsi.sh "$AOSP_DIR" "${{ inputs.variant }}"
+      - name: Upload baseline artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: meke-aosp-baseline-arm64-${{ inputs.variant }}
+          path: .aosp/meke-out/*
+          if-no-files-found: error
+          retention-days: 14
